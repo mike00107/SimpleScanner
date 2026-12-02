@@ -5,6 +5,7 @@ compile_commands.json
 .env.*
 *.log
 *.bin
+!firmware/SimpleScanner-ESP32-WROOM.bin
 *.elf
 secrets.h
 secrets.ini

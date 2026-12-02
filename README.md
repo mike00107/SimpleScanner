@@ -23,7 +23,9 @@ These are the standard WROOM SpoolSense signal pins. Check your module's power r
 
 ## Build and flash
 
-For a prebuilt image, open the latest successful **Build ESP32 firmware** run under **Actions** and download the **SimpleScanner-ESP32-WROOM** artifact while signed in. Extract the ZIP and use the [Espressif Web Flasher](https://espressif.github.io/esptool-js/) in Chrome or Edge to write the combined binary at **0x0**. This full-image installation also overwrites saved ESP32 settings. You can also build from source as follows.
+Download the [combined ESP32-WROOM firmware](https://github.com/mike00107/SimpleScanner/raw/refs/heads/main/firmware/SimpleScanner-ESP32-WROOM.bin). In Chrome or Edge, connect your board to the [Espressif Web Flasher](https://espressif.github.io/esptool-js/), select the binary, set **Flash Address** to **0x0**, then select **Program**. This full-image installation also overwrites saved ESP32 settings. Continue with the serial console in step 3 below.
+
+To build from source instead, use PlatformIO. The **Build ESP32 firmware** workflow also packages a combined image as a downloadable artifact on successful runs.
 
 1. Connect the ESP32 over USB and close any application using its serial port. Uploading replaces the scanner firmware.
 2. Open the repository in PlatformIO and choose **Upload**, or run the commands below from the repository root.
