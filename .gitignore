@@ -1,0 +1,10 @@
+.pio/
+.vscode/
+compile_commands.json
+.env
+.env.*
+*.log
+*.bin
+*.elf
+secrets.h
+secrets.ini

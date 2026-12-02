@@ -1,0 +1,33 @@
+name: Build ESP32 firmware
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install platformio==6.1.18
+      - run: pio run -e freenove
+      - name: Assemble flash image for address 0x0
+        shell: bash
+        run: |
+          build=.pio/build/freenove
+          packages="$HOME/.platformio/packages"
+          python "$packages/tool-esptoolpy/esptool.py" --chip esp32 merge_bin -o SimpleScanner-ESP32-WROOM.bin \
+            0x1000 "$build/bootloader.bin" 0x8000 "$build/partitions.bin" \
+            0xe000 "$packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin" \
+            0x10000 "$build/firmware.bin"
+          python "$packages/tool-esptoolpy/esptool.py" --chip esp32 image_info "$build/firmware.bin"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SimpleScanner-ESP32-WROOM
+          path: SimpleScanner-ESP32-WROOM.bin
