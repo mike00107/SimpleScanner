@@ -16,6 +16,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install platformio==6.1.18
+      - name: Check LED timing and scan transitions
+        run: g++ -std=c++11 -Wall -Wextra -Werror test/status_led.cpp -o /tmp/test-status-led && /tmp/test-status-led
       - run: pio run -e freenove
       - name: Assemble flash image for address 0x0
         shell: bash

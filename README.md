@@ -50,10 +50,22 @@ Use the scanner on a trusted LAN. Its web UI and server connections use HTTP. Th
 
 1. Disable any previous SpoolSense lane automation before the first loading test. In the scanner UI, select **Switch to pairing mode**.
 2. In Spoolman open the **physical spool**, choose **Add tag**, scan the tag and confirm. If multiple readers are present, use **Settings → Tag Scanning → Pair by tapping** in Spoolman first. Pairing mode forwards scans to Spoolman without changing AFC's pending spool.
-3. Remove the tag for at least two seconds and return to **loading mode**. Scan again. Wait for **Spool … queued** or the LED pulse, then insert the filament into the desired empty lane. Scan and load one spool at a time. A second confirmed scan replaces the pending ID.
+3. Remove the tag for at least two seconds and return to **loading mode**. Scan again. Wait for **Spool … queued** or a steady LED for 1.6 seconds, then insert the filament into the desired empty lane. Scan and load one spool at a time. A second confirmed scan replaces the pending ID.
 4. Verify the spool ID in the AFC lane display. Load that lane to the toolhead and check the active spool. After a short print, check that usage was recorded against that spool in Spoolman.
 
 ## Troubleshooting
+
+The active-high LED on GPIO 2 reports the following signals. The same legend is available in the web interface under **LED signals**.
+
+| Signal | Meaning |
+| --- | --- |
+| Brief pulse every 1.6 seconds | The reader is online and searching for a tag. |
+| Fast blinking | Tag detected. The scanner is processing the scan. |
+| Steady light for 1.6 seconds | AFC accepted the spool ID. Load the lane now. |
+| Two long flashes | Spoolman received a scan in pairing mode. Confirm the association in Spoolman. |
+| Two groups of three short flashes | Scan failed or the tag has no physical spool in loading mode. Check the log before loading. |
+| Slow blinking, half a second on and off | The scanner is offline or waiting for Wi-Fi setup. |
+| Three short flashes repeating every 1.8 seconds | PN5180 initialization failed. Check wiring and run **Test reader**. |
 
 | Observation | Action |
 | --- | --- |

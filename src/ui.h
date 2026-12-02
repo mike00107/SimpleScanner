@@ -19,6 +19,7 @@ button{font:inherit;border:1px solid #748e80;border-radius:7px;background:white;
 <section><h2><span data-i18n>Diagnostics</span></h2><dl><dt><span data-i18n>Wi-Fi</span></dt><dd id="wifi"></dd><dt><span data-i18n>Reader</span></dt><dd id="reader"></dd></dl>
 <div class="actions"><button data-action="test"><span data-i18n>Test servers</span></button><button data-action="reader"><span data-i18n>Test reader</span></button><button id="debugBtn" data-action="debug">Enable verbose logging</button><button data-action="clear"><span data-i18n>Clear pending spool</span></button></div>
 <pre id="logs" aria-label="Event log"></pre></section>
+
 <details id="settings"><summary><span data-i18n>Wi-Fi and server settings</span></summary><form id="form">
 <div class="pair"><label><span data-i18n>Wi-Fi network (SSID)</span><input id="ssid" name="ssid" required maxlength="32"></label><label><span data-i18n>Wi-Fi password</span><input type="password" name="wifiPass" maxlength="63" data-keep placeholder="Leave blank to keep"></label></div>
 <label><input type="checkbox" name="openWifi"> <span data-i18n>Connect to an open Wi-Fi network</span></label>
@@ -27,8 +28,24 @@ button{font:inherit;border:1px solid #748e80;border-radius:7px;background:white;
 <label><span data-i18n>Moonraker API key (optional)</span><input type="password" name="apiKey" data-keep placeholder="Leave blank to keep"></label>
 <label><input type="checkbox" name="clearKey"> <span data-i18n>Remove stored API key</span></label>
 <div class="actions"><button class="primary"><span data-i18n>Save and restart</span></button></div></form></details>
+<details><summary><span data-i18n>LED signals</span></summary>
+<ul><li data-i18n>Short pulse every 1.6 seconds — searching for a tag.</li>
+<li data-i18n>Fast blinking — processing a tag.</li>
+<li data-i18n>Steady for 1.6 seconds — spool queued; load the lane.</li>
+<li data-i18n>Two long flashes — pairing scan sent to Spoolman.</li>
+<li data-i18n>Two groups of three short flashes — scan failed; check the log.</li>
+<li data-i18n>Slow, even blinking — Wi-Fi offline.</li>
+<li data-i18n>Three short flashes repeating — check the PN5180.</li></ul></details>
 </main><script>
 const dutch = {
+  "LED signals": "Ledpatronen",
+  "Short pulse every 1.6 seconds — searching for a tag.": "Korte flits elke 1,6 seconde — zoekt een tag.",
+  "Fast blinking — processing a tag.": "Snel knipperen — verwerkt een tag.",
+  "Steady for 1.6 seconds — spool queued; load the lane.": "1,6 seconde continu aan — spoel klaar, laad de lane.",
+  "Two long flashes — pairing scan sent to Spoolman.": "Twee lange flitsen — koppelscan naar Spoolman gestuurd.",
+  "Two groups of three short flashes — scan failed; check the log.": "Twee keer drie korte flitsen — scan mislukt, bekijk het logboek.",
+  "Slow, even blinking — Wi-Fi offline.": "Langzaam, gelijkmatig knipperen — wifi offline.",
+  "Three short flashes repeating — check the PN5180.": "Steeds drie korte flitsen — controleer de PN5180.",
   "Last scan": "Laatste scan",
   "Connecting…": "Verbinden…",
   "Spool ID": "Spoel-ID",

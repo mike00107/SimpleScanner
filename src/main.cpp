@@ -5,9 +5,11 @@
 #include <PN5180ISO14443.h>
 #include <PN5180ISO15693.h>
 #include <Preferences.h>
+#include <Ticker.h>
 #include <WebServer.h>
 #include <WiFi.h>
 #include "ui.h"
+#include "status_led.h"
 
 // Standard Freenove ESP32-WROOM wiring used by the SpoolSense scanner.
 constexpr int NSS_PIN = 14, BUSY_PIN = 33, RESET_PIN = 13, CLOCK_PIN = 25, MISO_PIN = 26, MOSI_PIN = 27;
@@ -20,9 +22,20 @@ String ssid, wifiPass, spoolUrl, moonUrl, apiKey, device;
 String readerState, held, lastUid, protocol, outcome = "Waiting for a scan";
 String logs[30];
 unsigned logIndex = 0, logCount = 0, misses = 0;
-uint32_t lastPoll, lostSince, ledSince, rebootSince;
+uint32_t lastPoll, lostSince, rebootSince;
 bool ap = false, online = false, readerOK = false, enroll = false, verbose = false, reboot = false;
 int lastSpool = 0;
+StatusLed led;
+Ticker ledTimer;
+portMUX_TYPE ledLock = portMUX_INITIALIZER_UNLOCKED;
+
+// The timer keeps blinking while SPI and HTTP calls block the scanner loop.
+void tickLed() {
+  portENTER_CRITICAL(&ledLock);
+  const bool on = led.level(millis());
+  portEXIT_CRITICAL(&ledLock);
+  digitalWrite(LED, on ? HIGH : LOW);
+}
 
 void note(const String &message) {
   String line = String(millis() / 1000) + " s  " + message;
@@ -114,24 +127,30 @@ bool nextSpool(int id) {
 void scan(const String &uid) {
   lastUid = uid;
   lastSpool = 0;
-  digitalWrite(LED, LOW);
+  portENTER_CRITICAL(&ledLock);
+  led.beginScan(millis());
+  portEXIT_CRITICAL(&ledLock);
+  ScanStatus result = ScanStatus::Failed;
   JsonDocument reply;
   bool ok = request(spoolUrl, "/api/v1/tag/scan", false,
                     "{\"uid\":\"" + uid + "\",\"reader_id\":\"" + device + "\"}", reply);
   if (ok && reply["matched_spool_id"].is<int>()) lastSpool = reply["matched_spool_id"].as<int>();
   if (verbose) note(protocol + " • UID " + uid);
   if (enroll) {
+    if (ok) result = ScanStatus::Paired;
     outcome = ok ? "Scan sent to Spoolman in pairing mode." : "Spoolman scan failed.";
   } else if (lastSpool <= 0) {
     outcome = ok ? "No physical spool linked." : "Spoolman scan failed.";
     outcome += nextSpool(0) ? " Pending spool cleared." : " Pending spool unknown. Wait before loading.";
   } else if (nextSpool(lastSpool)) {
     outcome = "Spool " + String(lastSpool) + " queued. Load the lane now.";
-    digitalWrite(LED, HIGH);
-    ledSince = millis();
+    result = ScanStatus::Queued;
   } else {
     outcome = "AFC did not confirm. Wait before loading. Remove the tag and scan again.";
   }
+  portENTER_CRITICAL(&ledLock);
+  led.finishScan(result, millis());
+  portEXIT_CRITICAL(&ledLock);
   note(outcome);
 }
 
@@ -252,6 +271,7 @@ void networkTick() {
 void setup() {
   Serial.begin(115200);
   pinMode(LED, OUTPUT);
+  ledTimer.attach_ms(25, tickLed);
   prefs.begin("spoelscanner", false);
   char name[24];
   snprintf(name, sizeof(name), "spoelscanner-%06x", (unsigned)(ESP.getEfuseMac() >> 24) & 0xFFFFFF);
@@ -278,7 +298,10 @@ void loop() {
   networkTick();
   web.handleClient();
   if (reboot && millis() - rebootSince > 400) ESP.restart();
-  if (millis() - ledSince >= 1600) digitalWrite(LED, LOW);
+  portENTER_CRITICAL(&ledLock);
+  led.background = !readerOK ? ReaderStatus::ReaderFault :
+                   online ? ReaderStatus::Searching : ReaderStatus::Offline;
+  portEXIT_CRITICAL(&ledLock);
   if (!reboot && readerOK && millis() - lastPoll >= 330) {
     String uid = readUid();
     if (uid.length()) {
