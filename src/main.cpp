@@ -16,7 +16,7 @@ PN5180ISO15693 vicinity(NSS_PIN, BUSY_PIN, RESET_PIN, CLOCK_PIN, MISO_PIN, MOSI_
 PN5180ISO14443 typeA(NSS_PIN, BUSY_PIN, RESET_PIN, CLOCK_PIN, MISO_PIN, MOSI_PIN);
 Preferences prefs;
 WebServer web(80);
-String ssid, wifiPass, spoolUrl, moonUrl, apiKey, password, device;
+String ssid, wifiPass, spoolUrl, moonUrl, apiKey, device;
 String readerState, held, lastUid, protocol, outcome = "Waiting for a scan";
 String logs[30];
 unsigned logIndex = 0, logCount = 0, misses = 0;
@@ -143,10 +143,6 @@ void sendJson(JsonDocument &doc) {
 
 bool access(bool change = false) {
   web.sendHeader("Cache-Control", "no-store");
-  if (!web.authenticate("admin", password.c_str())) {
-    web.requestAuthentication();
-    return false;
-  }
   if (change && web.header("X-Scanner") != "1") {
     web.send(403, "text/plain", "Reopen the scanner interface.");
     return false;
@@ -240,14 +236,15 @@ void networkTick() {
   if (connected != online) {
     online = connected;
     if (online) {
-      if (ap) { WiFi.softAPdisconnect(true); ap = false; }
       MDNS.begin(device.c_str());
       note("Wi-Fi connected • " + WiFi.localIP().toString());
     } else { MDNS.end(); lostSince = millis(); note("Wi-Fi disconnected."); }
   }
-  if (!online && !ap && (ssid.isEmpty() || millis() - lostSince >= 20000)) {
-    WiFi.mode(WIFI_AP_STA);
-    ap = WiFi.softAP(device.c_str(), password.c_str());
+  if (online) {
+    // Keep the station connection and disable the access-point interface.
+    if ((WiFi.getMode() & WIFI_AP) && WiFi.mode(WIFI_STA)) ap = false;
+  } else if (!ap && (ssid.isEmpty() || millis() - lostSince >= 20000)) {
+    ap = WiFi.softAP(device.c_str());
     if (ap) note("Setup network active • " + WiFi.softAPIP().toString());
   }
 }
@@ -259,14 +256,8 @@ void setup() {
   char name[24];
   snprintf(name, sizeof(name), "spoelscanner-%06x", (unsigned)(ESP.getEfuseMac() >> 24) & 0xFFFFFF);
   device = name;
-  password = prefs.getString("admin", "");
-  if (!password.length()) {
-    char secret[17];
-    snprintf(secret, sizeof(secret), "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
-    password = secret;
-    prefs.putString("admin", password);
-  }
-  Serial.printf("\n%s • http://%s.local • user admin • password %s\n", name, name, password.c_str());
+  if (prefs.isKey("admin")) prefs.remove("admin");
+  Serial.printf("\n%s • http://%s.local\n", name, name);
   JsonDocument d;
   deserializeJson(d, prefs.getString("config", "{}"));
   ssid = d["ssid"] | ""; wifiPass = d["wifi"] | "";

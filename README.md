@@ -23,13 +23,13 @@ These are the standard WROOM SpoolSense signal pins. Check your module's power r
 
 ## Build and flash
 
-Download the [combined ESP32-WROOM firmware](https://github.com/mike00107/SimpleScanner/raw/refs/heads/main/firmware/SimpleScanner-ESP32-WROOM.bin). In Chrome or Edge, connect your board to the [Espressif Web Flasher](https://espressif.github.io/esptool-js/), select the binary, set **Flash Address** to **0x0**, then select **Program**. This full-image installation also overwrites saved ESP32 settings. Continue with the serial console in step 3 below.
+Download the [combined ESP32-WROOM firmware](https://github.com/mike00107/SimpleScanner/raw/refs/heads/main/firmware/SimpleScanner-ESP32-WROOM.bin). In Chrome or Edge, connect your board to the [Espressif Web Flasher](https://espressif.github.io/esptool-js/), select the binary, set **Flash Address** to **0x0**, then select **Program**. This full-image installation also overwrites saved ESP32 settings. Continue with **First connection** below.
 
 To build from source instead, use PlatformIO. The **Build ESP32 firmware** workflow also packages a combined image as a downloadable artifact on successful runs.
 
 1. Connect the ESP32 over USB and close any application using its serial port. Uploading replaces the scanner firmware.
 2. Open the repository in PlatformIO and choose **Upload**, or run the commands below from the repository root.
-3. Open the serial monitor at 115200 baud and press **EN/RESET**. The first scanner message gives the device name and its randomly generated setup password. Keep this line private.
+3. Optionally open the serial monitor at 115200 baud and press **EN/RESET** to see the device name and connection diagnostics.
 
 ```sh
 pio run -e freenove
@@ -39,12 +39,12 @@ pio device monitor -b 115200
 
 ## First connection
 
-1. Join the **spoelscanner-xxxxxx** Wi-Fi network using the password from the serial console. Open **http://192.168.4.1** and sign in as **admin** with the same password.
+1. Join the open **spoelscanner-xxxxxx** Wi-Fi network and open **http://192.168.4.1**. The setup network and the web interface do not require a password.
 2. Under **Wi-Fi and server settings**, enter your 2.4 GHz network and the LAN base URLs for Spoolman and Moonraker, for example `http://printer.local:7912` and `http://printer.local:7125`. Supply a Moonraker API key if your server requires one. Use the server's LAN IP if its hostname does not resolve.
-3. Select **Save and restart** and reconnect to your normal network. Open the scanner's `.local` hostname or the IP from your router or the serial console. If Wi-Fi fails, the setup network reappears after about 20 seconds.
+3. Select **Save and restart** and reconnect to your normal network. Open the scanner's `.local` hostname or the IP from your router or the serial console. The scanner switches off its setup network as soon as it connects to your Wi-Fi. After about 20 seconds offline it opens the setup network again. On a fresh installation it opens immediately.
 4. Choose **Test reader** and **Test servers**. The first reads the PN5180 product version. The second reports Spoolman and Moonraker connectivity and Klipper's state.
 
-Use the scanner on a trusted LAN. Its web UI and server connections use HTTP. The ESP32 stores Wi-Fi credentials and the optional Moonraker API key in its preferences. An empty password or API-key field preserves the stored value. The setup password can be recovered over physical USB access.
+Use the scanner on a trusted LAN. Its web UI and server connections use HTTP. The ESP32 stores Wi-Fi credentials and the optional Moonraker API key in its preferences. An empty password or API-key field preserves the stored value. Anyone who can reach the interface can change its settings and queue spools.
 
 ## Pair and load
 
